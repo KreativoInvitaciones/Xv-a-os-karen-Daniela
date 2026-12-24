@@ -79,6 +79,35 @@ button,input,a{font:inherit}button{cursor:pointer;-webkit-tap-highlight-color:tr
 .family-center .mother{font:normal 9.5cqw/1.32 Georgia,serif;color:#591025;}
 .family-center .line{margin:11% auto;width:62%;}
 .family-center .message{font-size:5.3cqw;color:#67243a;line-height:1.45;}
+
+/* Versión definitiva: navegación vertical sin controles. */
+html{height:auto;scroll-behavior:smooth}
+body{height:auto;min-height:100%;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;background:#470817}
+body:not(.invitation-open){overflow:hidden}
+.scene{height:auto;min-height:100dvh;display:block;overflow:visible;background:radial-gradient(circle at center,#7c1637,#370310)}
+.page{position:relative;inset:auto;display:none;min-height:100dvh;height:100dvh;opacity:1;pointer-events:auto;transform:none!important;filter:none!important;transition:none;align-items:center;justify-content:center;overflow:hidden}
+.page:first-child{position:fixed;inset:0;display:grid;z-index:100;background:#4d091a;transition:opacity .9s ease,filter .9s ease;opacity:1;filter:blur(0)!important}
+body.invitation-open .page:not(:first-child){display:grid}
+body.invitation-open .page:first-child{opacity:0;filter:blur(8px)!important;pointer-events:none}
+body.cover-gone .page:first-child{display:none}
+.page.before,.page.active{opacity:1;transform:none!important;filter:none!important}
+.art{width:min(100vw,calc(100dvh * 941 / 1672));height:auto;max-height:100dvh;box-shadow:0 0 45px #27041080}
+.footnav,.navlabel,.dots{display:none!important}
+.musicbtn{position:fixed;z-index:120}
+/* Mamá: tipografía más elegante, decoración fuera de la zona de lectura */
+.family-art{background:radial-gradient(ellipse at 50% 46%,#fffbf6,#f7e8dc 74%,#ecd0bd 100%)}
+.family-art:before{inset:7% 8%;border:2px solid #c49c59;border-radius:39% 39% 14% 14% / 13% 13% 6% 6%;box-shadow:inset 0 0 0 7px #fbf0e4,0 0 0 1px #b88f4b}
+.family-art:after{content:'✧';bottom:11%;font-size:7cqw}
+.family-art .fam-flowers{display:none!important}
+.family-center{inset:19% 13% auto;z-index:2}
+.family-center .crest{font-size:11cqw;line-height:1.1;margin:0 0 7%;color:#b58b49}
+.family-center .over{font:600 3.1cqw/1.5 system-ui,sans-serif;letter-spacing:.13em;margin:0 0 9%;color:#76314a}
+.family-center h2{font:italic normal 11cqw/1.2 'Palatino Linotype',Palatino,Georgia,serif;margin:0 0 8%;color:#72112e}
+.family-center .mother{font:normal 8.3cqw/1.35 'Palatino Linotype',Palatino,Georgia,serif;color:#5b172d;margin:0}
+.family-center .line{margin:11% auto 10%;width:66%;height:1px}
+.family-center .message{font:italic normal 4.6cqw/1.58 'Palatino Linotype',Palatino,Georgia,serif;color:#71243c;margin:0 auto;max-width:92%}
+@media (max-height:680px){.family-center{inset:16% 13% auto}.family-center .crest{margin-bottom:4%}.family-center .over{margin-bottom:5%}.family-center h2{margin-bottom:5%}.family-center .line{margin:7% auto}}
+
 </style>
 </head>
 <body>
@@ -119,43 +148,49 @@ button,input,a{font:inherit}button{cursor:pointer;-webkit-tap-highlight-color:tr
   <div class="rsvp-status" id="status" aria-live="polite"></div>
  </div></section>
 </div>
-<nav class="footnav" aria-label="Navegación entre pantallas">
- <button id="previous" type="button" aria-label="Página anterior" disabled>‹</button>
- <button id="next" type="button" aria-label="Página siguiente">›</button>
-</nav>
+
 <script>
 (()=>{
- const pages=[...document.querySelectorAll('.page')];
- const prev=document.querySelector('#previous'),next=document.querySelector('#next');
- let current=0, locked=false;
- function go(n){if(locked||n<0||n>=pages.length||n===current)return;
-  locked=true;const old=current;current=n;
-  pages.forEach((page,i)=>{page.classList.toggle('active',i===n);page.classList.toggle('before',i<n);page.setAttribute('aria-hidden',i===n?'false':'true')});
-  prev.disabled=current===0;next.disabled=current===pages.length-1;
-  setTimeout(()=>locked=false,670);
- }
- prev.addEventListener('click',()=>go(current-1));next.addEventListener('click',()=>go(current+1));
+ 'use strict';
+ const scene=document.querySelector('#scene');
  const bgm=document.querySelector('#karenMusic');
  const musicBtn=document.querySelector('#musicBtn');
- function syncMusic(){const on=!bgm.paused;musicBtn.textContent=on?'♫':'♪';musicBtn.setAttribute('aria-label',on?'Pausar música':'Reproducir música');}
- function playMusic(){const result=bgm.play();if(result && typeof result.catch==='function')result.catch(syncMusic);}
- document.querySelector('#openInvitation').addEventListener('click',()=>{go(1);playMusic();});
- musicBtn.addEventListener('click',()=>{if(bgm.paused)playMusic();else bgm.pause();});
+ const openBtn=document.querySelector('#openInvitation');
+ const sections=[...document.querySelectorAll('.page')];
+ let opened=false;
+ function syncMusic(){const on=!bgm.paused;musicBtn.textContent=on?'♫':'♪';musicBtn.setAttribute('aria-label',on?'Pausar música':'Reproducir música')}
+ // La pista del archivo ya está recortada para comenzar en el segundo 30.
+ function playMusic(){const p=bgm.play();if(p&&typeof p.catch==='function')p.catch(syncMusic)}
+ openBtn.addEventListener('click',()=>{
+   if(opened)return;
+   opened=true;
+   document.body.classList.add('invitation-open');
+   window.scrollTo({top:0,behavior:'instant'});
+   playMusic();
+   setTimeout(()=>{
+     document.body.classList.add('cover-gone');
+     sections[1]?.scrollIntoView({block:'start',behavior:'instant'});
+   },950);
+ });
+ musicBtn.addEventListener('click',()=>{if(bgm.paused)playMusic();else bgm.pause()});
  bgm.addEventListener('play',syncMusic);bgm.addEventListener('pause',syncMusic);
-
- let sy=0,sx=0;
- const scene=document.querySelector('#scene');
- scene.addEventListener('touchstart',e=>{if(e.touches.length!==1)return;sy=e.touches[0].clientY;sx=e.touches[0].clientX},{passive:true});
- scene.addEventListener('touchend',e=>{if(document.activeElement?.tagName==='INPUT')return;const y=e.changedTouches[0].clientY-sy,x=e.changedTouches[0].clientX-sx;if(Math.abs(y)>70||Math.abs(x)>90){if(Math.abs(y)>Math.abs(x))go(current+(y<0?1:-1));else go(current+(x<0?1:-1));}},{passive:true});
- document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(['ArrowRight','ArrowDown','PageDown'].includes(e.key)){e.preventDefault();go(current+1)}if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){e.preventDefault();go(current-1)}});
- let wheelTime=0;scene.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)<35)return;e.preventDefault();const now=Date.now();if(now-wheelTime<800)return;wheelTime=now;go(current+(e.deltaY>0?1:-1))},{passive:false});
+ // Previene saltos hacia el interior antes de presionar la mariposa.
+ document.addEventListener('keydown',e=>{
+   if(!opened&&['ArrowDown','ArrowUp','PageDown','PageUp',' ','End','Home'].includes(e.key))e.preventDefault();
+ });
  const target=new Date('2027-01-16T12:00:00-06:00').getTime();
  const pad=n=>String(n).padStart(2,'0');
  function update(){let sec=Math.max(0,Math.floor((target-Date.now())/1000));let day=Math.floor(sec/86400);sec%=86400;let hour=Math.floor(sec/3600);sec%=3600;let min=Math.floor(sec/60);sec%=60;
-  document.querySelector('#d').textContent=day;document.querySelector('#h').textContent=pad(hour);document.querySelector('#m').textContent=pad(min);document.querySelector('#s').textContent=pad(sec);
+   document.querySelector('#d').textContent=day;document.querySelector('#h').textContent=pad(hour);document.querySelector('#m').textContent=pad(min);document.querySelector('#s').textContent=pad(sec);
  }
  update();setInterval(update,1000);
- document.querySelector('#send').addEventListener('click',()=>{const name=document.querySelector('#guest').value.trim();const status=document.querySelector('#status');if(!name){status.style.display='block';status.textContent='Escribe tu nombre para continuar.';document.querySelector('#guest').focus();return;}status.style.display='none';const message='Hola, soy '+name+'. Quiero confirmar mi asistencia a los XV años de Karen Daniela el 16 de enero de 2027.';window.open('https://wa.me/524291339813?text='+encodeURIComponent(message),'_blank','noopener,noreferrer')});
+ document.querySelector('#send').addEventListener('click',()=>{
+   const name=document.querySelector('#guest').value.trim();const status=document.querySelector('#status');
+   if(!name){status.style.display='block';status.textContent='Escribe tu nombre para continuar.';document.querySelector('#guest').focus();return;}
+   status.style.display='none';
+   const message='Hola, soy '+name+'. Quiero confirmar mi asistencia a los XV años de Karen Daniela el 16 de enero de 2027.';
+   window.open('https://wa.me/524291339813?text='+encodeURIComponent(message),'_blank','noopener,noreferrer');
+ });
 })();
 </script>
 </body></html>
