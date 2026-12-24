@@ -47,6 +47,12 @@ button,input,a{font:inherit}button{cursor:pointer;-webkit-tap-highlight-color:tr
 
 .musicbtn{position:fixed;z-index:50;right:12px;top:calc(env(safe-area-inset-top) + 16px);width:49px;height:49px;border-radius:50%;border:1.5px solid #d7b77a;background:#fff7e9ed;color:#681229;box-shadow:0 5px 15px #2803116a;display:flex;align-items:center;justify-content:center;font-size:24px;cursor:pointer}
 .musicbtn:focus-visible{outline:3px solid #fff9dd;outline-offset:3px}
+
+/* Flechas independientes: sin barra ni etiquetas de las secciones. */
+.footnav{position:fixed;z-index:30;bottom:calc(env(safe-area-inset-bottom) + 11px);left:0;right:0;transform:none;width:100%;display:flex;justify-content:space-between;align-items:center;padding:0 12px;gap:0;background:none;border:0;border-radius:0;box-shadow:none;backdrop-filter:none;pointer-events:none}
+.footnav button{pointer-events:auto;width:42px;height:42px;min-width:42px;border-radius:50%;border:1.5px solid #d8b974;background:#fff8edeb;color:#6e1431;box-shadow:0 4px 14px #30071777;font-size:27px;line-height:1}
+.footnav button:disabled{opacity:0;pointer-events:none}
+.navlabel,.dots{display:none!important}
 </style>
 </head>
 <body>
@@ -86,23 +92,19 @@ button,input,a{font:inherit}button{cursor:pointer;-webkit-tap-highlight-color:tr
   <div class="rsvp-status" id="status" aria-live="polite"></div>
  </div></section>
 </div>
-<div class="navlabel" id="navlabel">Portada</div>
 <nav class="footnav" aria-label="Navegación entre pantallas">
- <button id="previous" type="button" aria-label="Página anterior" disabled>‹</button><div class="dots" id="dots" aria-hidden="true"></div>
+ <button id="previous" type="button" aria-label="Página anterior" disabled>‹</button>
  <button id="next" type="button" aria-label="Página siguiente">›</button>
 </nav>
 <script>
 (()=>{
  const pages=[...document.querySelectorAll('.page')];
- const prev=document.querySelector('#previous'),next=document.querySelector('#next'),dots=document.querySelector('#dots');
- const navlabel=document.querySelector('#navlabel');let current=0, locked=false;
- pages.forEach((_,i)=>{const el=document.createElement('span');el.className='dot'+(i?'':' current');dots.appendChild(el)});
+ const prev=document.querySelector('#previous'),next=document.querySelector('#next');
+ let current=0, locked=false;
  function go(n){if(locked||n<0||n>=pages.length||n===current)return;
   locked=true;const old=current;current=n;
   pages.forEach((page,i)=>{page.classList.toggle('active',i===n);page.classList.toggle('before',i<n);page.setAttribute('aria-hidden',i===n?'false':'true')});
   prev.disabled=current===0;next.disabled=current===pages.length-1;
-  [...dots.children].forEach((el,i)=>el.classList.toggle('current',i===n));
-  navlabel.textContent=pages[n].dataset.label;
   setTimeout(()=>locked=false,670);
  }
  prev.addEventListener('click',()=>go(current-1));next.addEventListener('click',()=>go(current+1));
